@@ -303,8 +303,8 @@ function WebsiteDetailsPage() {
   return (
     <div className="p-3 max-w-[1600px] mx-auto">
       {/* Compact header */}
-      <header className="mb-4 border-b pb-3">
-        <div className="flex justify-between items-center mb-2.5">
+      <header className="border-b pb-3">
+        {/* <div className="flex justify-between items-center mb-2.5">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -327,98 +327,128 @@ function WebsiteDetailsPage() {
               </a>
             </div>
           </div>
-          
-          <div className="flex items-center gap-2">
-            <WebsiteDialog
-              website={{
-                id: data.id,
-                name: data.name,
-                domain: data.domain,
-              }}
-              onSubmit={(formData) => updateWebsiteMutation.mutate(formData)}
-              isSubmitting={updateWebsiteMutation.isPending}
-            >
-              <Button variant="outline" size="sm" className="h-7 text-xs px-2 cursor-pointer">
-                <Pencil className="h-3 w-3 mr-1" />
-                Edit
-              </Button>
-            </WebsiteDialog>
-            
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-xs gap-1 cursor-pointer"
-              onClick={handleRefresh}
-              disabled={isRefreshing || isLoading}
-            >
-              <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
-              {isRefreshing 
-                ? `${refreshDetails.component} (${refreshDetails.progress}/${refreshDetails.total})` 
-                : 'Refresh Data'
-              }
-            </Button>
-          </div>
-        </div>
+        </div> */}
         
         {/* Controls */}
-        <div className="flex items-center gap-2 flex-wrap mt-3">
-          <div className="rounded-md border overflow-hidden flex h-7">
+        <div className="flex items-center gap-3 flex-wrap mt-3 bg-muted/30 rounded-lg p-2.5 border">
+          {/* Time granularity toggle */}
+          <div className="bg-background rounded-md border overflow-hidden flex shadow-sm h-8">
             <Button
-              variant={timeGranularity === 'daily' ? 'default' : 'ghost'}
+              variant="ghost"
               size="sm"
-              className="h-7 text-xs px-3 rounded-none border-r border-gray-100"
+              className={`h-8 text-xs px-3 rounded-none cursor-pointer ${timeGranularity === 'daily' ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground'}`}
               onClick={() => setTimeGranularity('daily')}
             >
               Daily
             </Button>
             <Button
-              variant={timeGranularity === 'hourly' ? 'default' : 'ghost'}
+              variant="ghost"
               size="sm"
-              className="h-7 text-xs px-3 rounded-none"
+              className={`h-8 text-xs px-3 rounded-none cursor-pointer ${timeGranularity === 'hourly' ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground'}`}
               onClick={() => setTimeGranularity('hourly')}
             >
               Hourly
             </Button>
           </div>
           
-          <div className="border-l h-4 mx-1" />
+          <div className="h-5 border-r border-border/70 mx-1" />
           
-          <div className="flex items-center flex-1 overflow-x-auto scrollbar-hide gap-1.5">
-            {quickRanges.map((range) => (
-              <Button 
-                key={range.value}
-                variant={date?.from && date?.to && 
-                  format(date.from, 'yyyy-MM-dd') === format(range.fn().start, 'yyyy-MM-dd') &&
-                  format(date.to, 'yyyy-MM-dd') === format(range.fn().end, 'yyyy-MM-dd')
-                    ? 'default' : 'outline'} 
-                size="sm" 
-                className="h-7 text-xs whitespace-nowrap cursor-pointer"
-                onClick={() => handleQuickRangeSelect(range.value)}
-              >
-                {range.label}
-              </Button>
-            ))}
+          {/* Date range preset buttons */}
+          <div className="flex items-center gap-1.5 bg-background rounded-md p-1 border shadow-sm overflow-x-auto scrollbar-hide flex-1 max-w-md">
+            {quickRanges.map((range) => {
+              const isActive = date?.from && date?.to && 
+                format(date.from, 'yyyy-MM-dd') === format(range.fn().start, 'yyyy-MM-dd') &&
+                format(date.to, 'yyyy-MM-dd') === format(range.fn().end, 'yyyy-MM-dd');
+              
+              return (
+                <Button 
+                  key={range.value}
+                  variant={isActive ? 'default' : 'ghost'} 
+                  size="sm" 
+                  className={`h-6 text-xs whitespace-nowrap px-2.5 cursor-pointer ${isActive ? 'shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  onClick={() => handleQuickRangeSelect(range.value)}
+                >
+                  {range.label}
+                </Button>
+              );
+            })}
             
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="sm" className="h-7 text-xs gap-1 cursor-pointer ml-0.5">
-                  <Calendar className="h-3 w-3" />
-                  {date?.from ? format(date.from, 'MMM d') : ''} - {date?.to ? format(date.to, 'MMM d') : ''}
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 text-xs gap-1.5 whitespace-nowrap px-2.5 border-l border-border/50 ml-1 pl-3 cursor-pointer"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-primary" />
+                  <span className="font-medium">
+                    {date?.from ? format(date.from, 'MMM d') : ''} - {date?.to ? format(date.to, 'MMM d') : ''}
+                  </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 border border-gray-200 shadow-md" align="end">
-                <CalendarComponent
-                  initialFocus
-                  mode="range"
-                  defaultMonth={date?.from}
-                  selected={date}
-                  onSelect={handleDateRangeChange}
-                  numberOfMonths={2}
-                  disabled={(date) => date > new Date() || date < new Date(2020, 0, 1)}
-                />
+              <PopoverContent className="w-auto p-2 border shadow-lg" align="end">
+                <div className="grid gap-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium">Select date range</span>
+                    <div className="flex gap-1">
+                      {quickRanges.map((range) => (
+                        <Button 
+                          key={range.value}
+                          variant="outline"
+                          size="sm" 
+                          className="h-7 text-xs cursor-pointer"
+                          onClick={() => handleQuickRangeSelect(range.value)}
+                        >
+                          {range.label.replace('Last ', '')}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <CalendarComponent
+                    initialFocus
+                    mode="range"
+                    defaultMonth={date?.from}
+                    selected={date}
+                    onSelect={handleDateRangeChange}
+                    numberOfMonths={2}
+                    disabled={(date) => date > new Date() || date < new Date(2020, 0, 1)}
+                    className="rounded-md border"
+                  />
+                  <div className="flex justify-end">
+                    <Button 
+                      size="sm" 
+                      className="mt-2 cursor-pointer"
+                      onClick={() => {
+                        if (date?.from && date?.to) {
+                          setDateRange({
+                            start_date: format(date.from, 'yyyy-MM-dd'),
+                            end_date: format(date.to, 'yyyy-MM-dd')
+                          });
+                        }
+                      }}
+                    >
+                      Apply Range
+                    </Button>
+                  </div>
+                </div>
               </PopoverContent>
             </Popover>
           </div>
+          
+          {/* Refresh button */}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs gap-1.5 ml-auto bg-background shadow-sm font-medium cursor-pointer"
+            onClick={handleRefresh}
+            disabled={isRefreshing || isLoading}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing 
+              ? `${refreshDetails.progress}/${refreshDetails.total}` 
+              : 'Refresh'
+            }
+          </Button>
         </div>
       </header>
 
