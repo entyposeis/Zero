@@ -7,7 +7,7 @@ export * from '../generated/client';
 function getEnv(key: string) {
   return process.env[key] || 
          (typeof globalThis.process !== 'undefined' ? globalThis.process.env?.[key] : null) || 
-         (typeof globalThis !== 'undefined' && key in globalThis ? (globalThis as any)[key] : null);
+         (typeof globalThis !== 'undefined' && key in globalThis ? (globalThis as unknown as { [key: string]: string })[key] : null);
 }
 
 // Helper to check NODE_ENV
