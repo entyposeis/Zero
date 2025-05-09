@@ -41,10 +41,10 @@ basketRouter.use('*', async (c, next) => {
   });
   
   const corsMiddleware = cors({
+
     origin: (requestOriginValue) => {
       return requestOriginValue;
     },
-    allowHeaders: ['*'],
     allowMethods: ['POST', 'OPTIONS', 'GET'],
     exposeHeaders: ['Content-Type'],
     credentials: false,
