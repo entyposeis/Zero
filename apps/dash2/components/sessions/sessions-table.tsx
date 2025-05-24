@@ -10,7 +10,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Monitor, Smartphone, Globe, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Monitor, Smartphone, Globe, ArrowUpDown, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SessionData } from "@/hooks/use-analytics";
@@ -59,14 +59,13 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
         
         return (
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 flex items-center justify-center">
+            <div className="w-8 h-8 flex items-center justify-center flex-shrink-0">
               {hasValidCountry ? (
                 <Image 
                   src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${session.country.toUpperCase()}.svg`}
                   alt={session.country}
                   width={20}
                   height={20}
-                  
                   className="object-cover rounded-full"
                   onError={() => {}}
                 />
@@ -74,12 +73,12 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
                 <Globe className="h-3 w-3 text-muted-foreground" />
               )}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium truncate">
                   {session.country || 'Unknown'}
                 </span>
-                <Badge variant={session.is_returning_visitor ? "default" : "secondary"} className="text-xs">
+                <Badge variant={session.is_returning_visitor ? "default" : "secondary"} className="text-xs flex-shrink-0">
                   {session.is_returning_visitor ? 'Return' : 'New'}
                 </Badge>
               </div>
@@ -177,18 +176,18 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
         return (
           <div className="flex items-center justify-center gap-1">
             {device === 'desktop' ? <Monitor className="w-3 h-3" /> : <Smartphone className="w-3 h-3" />}
-            <span className="text-xs">{device || 'Unknown'}</span>
+            <span className="text-xs hidden sm:inline">{device.charAt(0).toUpperCase() + device.slice(1) || 'Unknown'}</span>
           </div>
         );
       },
     },
     {
       accessorKey: 'browser',
-      header: () => <div className="text-center">Browser</div>,
+      header: () => <div className="text-center hidden md:block">Browser</div>,
       cell: ({ getValue }) => {
         const browser = getValue() as string;
         return (
-          <div className="flex items-center justify-center gap-1">
+          <div className="hidden md:flex items-center justify-center gap-1">
             <Image 
               src={getBrowserIcon(browser)} 
               alt={browser || 'Unknown'}
@@ -203,11 +202,11 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
     },
     {
       accessorKey: 'os',
-      header: () => <div className="text-center">OS</div>,
+      header: () => <div className="text-center hidden md:block">OS</div>,
       cell: ({ getValue }) => {
         const os = getValue() as string;
         return (
-          <div className="flex items-center justify-center gap-1">
+          <div className="hidden md:flex items-center justify-center gap-1">
             <Image 
               src={getOSIcon(os)} 
               alt={os || 'Unknown'}
@@ -238,68 +237,94 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
       pagination: {
         pageSize: 50,
       },
+      sorting: [
+        {
+          id: 'first_visit',
+          desc: true,
+        },
+      ],
     },
   });
 
   if (isLoading) {
     return (
-      <div className="border border-border rounded-lg overflow-hidden">
-        <div className="p-8 text-center text-muted-foreground">
-          Loading sessions...
+      <div className="bg-background border border-border rounded-lg overflow-hidden h-full flex flex-col">
+        <div className="p-4 border-b">
+          <div className="h-9 bg-muted animate-pulse rounded" />
+        </div>
+        <div className="flex-1 p-4 space-y-3 overflow-hidden">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={`skeleton-${i + 1}`} className="h-12 bg-muted animate-pulse rounded" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (sessions.length === 0) {
+    return (
+      <div className="bg-background border border-border rounded-lg overflow-hidden h-full flex flex-col">
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center py-12">
+            <UserRound className="mx-auto h-12 w-12 text-muted-foreground/40" />
+            <h3 className="mt-4 text-lg font-medium">No sessions found</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Sessions will appear here as visitors interact with your website.
+            </p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="bg-background border border-border rounded-lg overflow-hidden h-full flex flex-col">
       {/* Table */}
-      <div className="flex-1 border border-border rounded-lg overflow-hidden min-h-0">
-        <div className="h-full overflow-y-auto">
-          <table className="w-full">
-            <thead className="bg-muted sticky top-0">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} className="p-3 text-xs font-medium text-muted-foreground text-center">
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="border-b border-border/50 hover:bg-muted/30 cursor-pointer transition-colors"
-                  onClick={() => onSessionClick(row.original)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSessionClick(row.original);
-                    }
-                  }}
-                  aria-label={`View details for session from ${row.original.country || 'Unknown'}`}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="p-3">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <div className="flex-1 overflow-auto">
+        <table className="w-full">
+          <thead className="sticky top-0 bg-muted border-b">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id} className="px-2 sm:px-4 py-3 text-left text-xs font-medium">
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr
+                key={row.id}
+                className="border-b hover:bg-muted/50 cursor-pointer transition-colors"
+                onClick={() => onSessionClick(row.original)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSessionClick(row.original);
+                  }
+                }}
+                tabIndex={0}
+                aria-label={`View details for session from ${row.original.country || 'Unknown'}`}
+              >
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-2 sm:px-4 py-3">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-
-      {/* Pagination */}
-      <div className="flex-shrink-0 flex items-center justify-between mt-4">
+      
+      {/* Pagination Footer */}
+      <div className="p-4 border-t bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="text-sm text-muted-foreground">
-          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+          Showing {table.getRowModel().rows.length} of {sessions.length} sessions
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -309,15 +334,18 @@ export function SessionsTable({ sessions, isLoading, onSessionClick }: SessionsT
             disabled={!table.getCanPreviousPage()}
           >
             <ChevronLeft className="h-4 w-4" />
-            Previous
+            <span className="hidden sm:inline ml-1">Previous</span>
           </Button>
+          <span className="text-sm px-2">
+            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+          </span>
           <Button
             variant="outline"
             size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            Next
+            <span className="hidden sm:inline mr-1">Next</span>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
